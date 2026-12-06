@@ -1,7 +1,6 @@
 import os, re, tempfile, datetime
 import json
-import numpy as np, pandas as pd, gradio as gr
-import matplotlib; matplotlib.use('Agg'); import matplotlib.pyplot as plt
+import numpy as np, pandas as pd
 import neurosense_features as NF
 HERE = os.path.dirname(os.path.abspath(__file__)) if '__file__' in globals() else os.getcwd()
 B = json.load(open(os.path.join(HERE, 'model.json')))
@@ -72,18 +71,9 @@ def motion_score(files_per_slot):
 
 def band(p, nm):
     b = B['bands'][nm]; return 'Low' if p < b['low'] else ('Higher' if p >= b['high'] else 'Unclear')
-def gauge(scores):
-    fig, ax = plt.subplots(figsize=(7, 0.9 + 0.7 * len(scores)))
-    for i, (nm, p) in enumerate(scores.items()):
-        b = B['bands'][nm]
-        ax.barh(i, b['low'], color='#18938F', alpha=.35); ax.barh(i, b['high'] - b['low'], left=b['low'], color='#FFC145', alpha=.45)
-        ax.barh(i, 1 - b['high'], left=b['high'], color='#EE6352', alpha=.4); ax.plot([p, p], [i - .4, i + .4], color='#1E2350', lw=4)
-    ax.set_yticks(range(len(scores))); ax.set_yticklabels([n.capitalize() for n in scores]); ax.set_xlim(0, 1); ax.set_xlabel('score (0 - 1)')
-    ax.invert_yaxis(); plt.tight_layout(); return fig
-
-def run(consent, answers, *args):
-    files, hist = list(args[:-1]), args[-1] or []
-    if not consent: return '### Please tick the consent box first.', None, '', '', hist, None, None
+def run(answers, files, hist=None):
+    """answers: list of ticked question labels; files: one list of file paths per watch-test slot"""
+    hist = hist or []
     yes = set(answers or []); qv = pd.DataFrame([[1 if QLABELS[i] in yes else 0 for i in range(len(QLABELS))]], columns=B['question_cols'])
     pq = float(F['quest'].predict_proba(qv[B['question_cols']].to_numpy())[0, 1]); pm, row, quality = motion_score(files)
     scores = {'questionnaire': pq}
@@ -110,30 +100,11 @@ def run(consent, answers, *args):
             why += f"| {f.replace('acc_', '').replace('_', ' ')} | **{v:.3g}**{flag} | {r['healthy_p10']:.3g} – {r['healthy_p90']:.3g} | {r['pd_median']:.3g} |\n"
     now = datetime.datetime.now().strftime('%Y-%m-%d %H:%M')
     hist = hist + [{'date': now, **{f'{k}_score': round(v, 3) for k, v in scores.items()}, 'result': bd, 'symptoms_yes': len(yes)}]
-    rep = tempfile.NamedTemporaryFile(delete=False, suffix='.md', prefix='NeuroSense_report_').name
-    open(rep, 'w').write(f'# NeuroSense-Check report\n\n{now}\n\n{res}\n\n## Recording quality\n\n' + ('\n\n'.join(quality) or 'No watch tests.') +
-                         f'\n\n## What drove it\n\n{why}\n\n{perf}\n\n---\n{DISCLAIMER}\n')
-    return res, gauge(scores), '\n\n'.join(quality) or 'No watch tests uploaded.', why + '\n\n' + perf, hist, pd.DataFrame(hist), rep
+    report = (f'# NeuroSense-Check report\n\n{now}\n\n{res}\n\n## Recording quality\n\n' + ('\n\n'.join(quality) or 'No watch tests.') +
+              f'\n\n## What drove it\n\n{why}\n\n{perf}\n\n---\n{DISCLAIMER}\n')
+    return json.dumps({'result': res, 'scores': scores, 'bands': {k: B['bands'][k] for k in scores}, 'quality': '\n\n'.join(quality) or 'No watch tests uploaded.',
+                       'why': why + '\n\n' + perf, 'history': hist, 'report': report})
 
-with gr.Blocks(title='NeuroSense-Check') as demo:
-    gr.Markdown('# 🧠 NeuroSense-Check\n### 2-minute Parkinson\'s screening: 30 quick questions + optional smartwatch still-hand tests')
-    gr.Markdown(DISCLAIMER)
-    consent = gr.Checkbox(label='I understand this is a research prototype, not a diagnosis, and agree to my answers/files being analysed in this session only.')
-    with gr.Tab('1 · Questions (1 min)'):
-        gr.Markdown('Tick every statement that has been true for you **in the last month**.')
-        answers = gr.CheckboxGroup(QLABELS, label='Symptoms')
-    with gr.Tab('2 · Watch tests (optional, 1-2 min)'):
-        gr.Markdown('Wear a smartwatch and record the **accelerometer** for 20 s per test with a sensor-logging app '
-                    '(e.g. *Sensor Logger*), then upload one CSV per test. Sit down for all tests.\n\n' +
-                    '\n'.join(f'{i + 1}. **{n}**: {t}' for i, (n, t) in enumerate(SLOTS)))
-        boxes = [gr.File(label=f'{n}', file_count='multiple') for n, _ in SLOTS]
-    go = gr.Button('See my result', variant='primary')
-    res = gr.Markdown(); plot = gr.Plot(label='Scores')
-    with gr.Accordion('Recording quality', open=False): qual = gr.Markdown()
-    with gr.Accordion('What drove the result', open=False): why = gr.Markdown()
-    report = gr.File(label='Download report (take it to your doctor)')
-    with gr.Accordion('My checks this session', open=False): table = gr.Dataframe()
-    hist = gr.State([])
-    go.click(run, [consent, answers] + boxes + [hist], [res, plot, qual, why, hist, table, report])
+def ui_info():
+    return json.dumps({'questions': QLABELS, 'slots': SLOTS, 'disclaimer': DISCLAIMER})
 
-demo.launch()

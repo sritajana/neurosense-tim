@@ -1,27 +1,166 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>NeuroSense-Check</title>
-  <script type="module" crossorigin src="https://cdn.jsdelivr.net/npm/@gradio/lite/dist/lite.js"></script>
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@gradio/lite/dist/lite.css">
-  <style>
-    body { margin: 0; font-family: system-ui, sans-serif; }
-    .note { max-width: 960px; margin: 12px auto 0; padding: 0 16px; color: #555; font-size: 14px; }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NeuroSense-Check</title>
+<script src="https://cdn.jsdelivr.net/pyodide/v0.27.7/full/pyodide.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
+<style>
+  :root { --ink:#1E2350; --muted:#5b6275; --line:#dfe3ea; --bg:#f7f8fb; --green:#18938F; --amber:#FFC145; --red:#EE6352; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color:var(--ink); background:var(--bg); line-height:1.5; }
+  main { max-width: 860px; margin: 0 auto; padding: 24px 16px 64px; }
+  h1 { margin: 0 0 4px; font-size: 28px; }
+  .sub { color: var(--muted); margin: 0 0 16px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:12px; padding:18px 20px; margin:16px 0; }
+  .card h2 { font-size:18px; margin:0 0 8px; }
+  .disc { background:#fff7e6; border-color:#f3d9a4; font-size:14px; }
+  #status { font-size:14px; color:var(--muted); }
+  #status.err { color:#b42318; }
+  .qs { columns: 2 320px; column-gap: 24px; }
+  .qs label { display:flex; gap:8px; align-items:flex-start; break-inside:avoid; padding:4px 0; font-size:15px; }
+  .qs input { margin-top:4px; }
+  .slot { display:grid; grid-template-columns: 1fr; gap:4px; padding:10px 0; border-top:1px solid var(--line); }
+  .slot:first-of-type { border-top:none; }
+  .slot b { font-size:15px; } .slot span { color:var(--muted); font-size:14px; }
+  button { background:var(--ink); color:#fff; border:0; border-radius:10px; padding:12px 22px; font-size:16px; cursor:pointer; }
+  button:disabled { opacity:.45; cursor:not-allowed; }
+  .row { display:flex; gap:12px; align-items:center; flex-wrap:wrap; }
+  .consent { display:flex; gap:8px; align-items:flex-start; font-size:15px; }
+  .gauge { margin:10px 0; }
+  .gauge .lab { font-size:14px; margin-bottom:3px; }
+  .bar { position:relative; height:16px; border-radius:8px; overflow:hidden; display:flex; }
+  .bar .marker { position:absolute; top:-2px; width:4px; height:20px; background:var(--ink); border-radius:2px; }
+  table { border-collapse:collapse; font-size:14px; width:100%; } th, td { border:1px solid var(--line); padding:4px 8px; text-align:left; }
+  .hidden { display:none; }
+  a.dl { font-size:14px; }
+</style>
 </head>
 <body>
-  <p class="note">NeuroSense-Check runs entirely in your browser. The first load takes about 30&ndash;60 seconds while Python starts; nothing you enter leaves your device. Research prototype, not a diagnosis.</p>
-  <gradio-lite>
-    <gradio-requirements>
-pandas
-scipy
-matplotlib
-    </gradio-requirements>
-    <gradio-file name="app.py" url="app.py" entrypoint></gradio-file>
-    <gradio-file name="neurosense_features.py" url="neurosense_features.py"></gradio-file>
-    <gradio-file name="model.json" url="model.json"></gradio-file>
-  </gradio-lite>
+<main>
+  <h1>🧠 NeuroSense-Check</h1>
+  <p class="sub">2-minute Parkinson's screening: 30 quick questions, plus optional smartwatch still-hand recordings.</p>
+
+  <div class="card disc" id="disclaimer">
+    <b>Research prototype. Not a diagnosis.</b> Everything runs inside your browser; nothing you enter leaves your device.
+  </div>
+
+  <p id="status">Starting Python in your browser (about 30–60 seconds the first time)…</p>
+
+  <div id="app" class="hidden">
+    <div class="card">
+      <h2>1 · Questions (1 min)</h2>
+      <p class="sub">Tick every statement that has been true for you <b>in the last month</b>.</p>
+      <div class="qs" id="questions"></div>
+    </div>
+
+    <div class="card">
+      <h2>2 · Watch tests (optional, 1–2 min)</h2>
+      <p class="sub">Wear a smartwatch and record the <b>accelerometer</b> for 20 s per test with a sensor-logging app
+        (for example <i>Sensor Logger</i>), then choose one CSV per test. Sit down for all tests.</p>
+      <div id="slots"></div>
+    </div>
+
+    <div class="card">
+      <label class="consent"><input type="checkbox" id="consent">
+        <span>I understand this is a research prototype, not a diagnosis, and agree to my answers and files being analysed in this browser session only.</span></label>
+      <div class="row" style="margin-top:12px">
+        <button id="go" disabled>See my result</button>
+        <span id="busy" class="sub hidden">Working…</span>
+      </div>
+    </div>
+
+    <div id="out" class="hidden">
+      <div class="card"><div id="result"></div><div id="gauges"></div></div>
+      <div class="card"><h2>Recording quality</h2><div id="quality"></div></div>
+      <div class="card"><h2>What drove the result</h2><div id="why"></div></div>
+      <div class="card"><a class="dl" id="report" download="NeuroSense_report.md" href="#">Download report (take it to your doctor)</a></div>
+    </div>
+  </div>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const md = (s) => (window.marked ? marked.parse(s) : s.replace(/</g, "&lt;").replace(/\n/g, "<br>"));
+let py, hist = [];
+
+function setStatus(msg, err) { const s = $("status"); s.textContent = msg; s.className = err ? "err" : ""; }
+
+async function boot() {
+  try {
+    py = await loadPyodide();
+    setStatus("Loading numpy, scipy and pandas…");
+    await py.loadPackage(["numpy", "scipy", "pandas"]);
+    setStatus("Loading the model…");
+    for (const f of ["neurosense_features.py", "core.py", "model.json"]) {
+      const r = await fetch(f);
+      if (!r.ok) throw new Error("could not load " + f + " (" + r.status + ")");
+      py.FS.writeFile(f, new Uint8Array(await r.arrayBuffer()));
+    }
+    py.runPython("import sys, os; sys.path.insert(0, os.getcwd()); import core");
+    const info = JSON.parse(py.runPython("core.ui_info()"));
+    $("disclaimer").innerHTML = md(info.disclaimer + " Everything runs inside your browser; nothing you enter leaves your device.");
+    $("questions").innerHTML = info.questions.map((q, i) =>
+      `<label><input type="checkbox" data-q="${i}"><span>${q.replace(/</g, "&lt;")}</span></label>`).join("");
+    window.QUESTIONS = info.questions;
+    $("slots").innerHTML = info.slots.map(([name, txt], i) =>
+      `<div class="slot"><b>${i + 1}. ${name}</b><span>${txt}</span><input type="file" accept=".csv,.txt" data-slot="${i}"></div>`).join("");
+    window.NSLOTS = info.slots.length;
+    $("status").classList.add("hidden");
+    $("app").classList.remove("hidden");
+    $("consent").addEventListener("change", (e) => { $("go").disabled = !e.target.checked; });
+    $("go").addEventListener("click", run);
+  } catch (e) {
+    setStatus("Could not start: " + e.message + ". Try reloading the page, or use Chrome/Edge/Firefox on a laptop.", true);
+    console.error(e);
+  }
+}
+
+function bandColour(p, b) { return p < b.low ? "Low" : (p >= b.high ? "Higher" : "Unclear"); }
+
+function gauges(scores, bands) {
+  return Object.entries(scores).map(([k, p]) => {
+    const b = bands[k], lo = b.low * 100, hi = b.high * 100;
+    return `<div class="gauge"><div class="lab">${k[0].toUpperCase() + k.slice(1)}: <b>${p.toFixed(2)}</b> (${bandColour(p, b)})</div>
+      <div class="bar"><div style="width:${lo}%;background:var(--green);opacity:.45"></div>
+      <div style="width:${hi - lo}%;background:var(--amber);opacity:.55"></div>
+      <div style="width:${100 - hi}%;background:var(--red);opacity:.5"></div>
+      <div class="marker" style="left:calc(${(p * 100).toFixed(1)}% - 2px)"></div></div></div>`;
+  }).join("");
+}
+
+async function run() {
+  $("go").disabled = true; $("busy").classList.remove("hidden");
+  try {
+    const answers = [...document.querySelectorAll("[data-q]")].filter((c) => c.checked).map((c) => window.QUESTIONS[+c.dataset.q]);
+    const files = [];
+    for (let i = 0; i < window.NSLOTS; i++) {
+      const inp = document.querySelector(`[data-slot="${i}"]`); const list = [];
+      if (inp && inp.files.length) {
+        const f = inp.files[0], path = `/tmp/slot${i}_` + f.name.replace(/[^\w.\-]/g, "_");
+        py.FS.writeFile(path, new Uint8Array(await f.arrayBuffer())); list.push(path);
+      }
+      files.push(list);
+    }
+    py.globals.set("ANS", py.toPy(answers)); py.globals.set("FILES", py.toPy(files)); py.globals.set("HIST", py.toPy(hist));
+    const out = JSON.parse(py.runPython("core.run(list(ANS), [list(x) for x in FILES], [dict(h) for h in HIST])"));
+    hist = out.history;
+    $("result").innerHTML = md(out.result);
+    $("gauges").innerHTML = gauges(out.scores, out.bands);
+    $("quality").innerHTML = md(out.quality);
+    $("why").innerHTML = md(out.why);
+    $("report").href = URL.createObjectURL(new Blob([out.report], { type: "text/markdown" }));
+    $("out").classList.remove("hidden");
+    $("out").scrollIntoView({ behavior: "smooth" });
+  } catch (e) {
+    $("result").innerHTML = "<b>Something went wrong:</b> " + String(e.message || e).replace(/</g, "&lt;").slice(0, 800);
+    $("out").classList.remove("hidden"); console.error(e);
+  } finally {
+    $("go").disabled = !$("consent").checked; $("busy").classList.add("hidden");
+  }
+}
+boot();
+</script>
 </body>
 </html>
