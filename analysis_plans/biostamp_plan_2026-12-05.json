@@ -1,0 +1,33 @@
+{
+ "bio_still": [
+  "Smartphone - Rest Tremor Test",
+  "Smartphone - Reaction Test",
+  "Smartphone - Postural Tremor Test",
+  "UPDRS 3.1 - Speech"
+ ],
+ "bio_vig": [
+  "UPDRS 3.3 - Rigidity",
+  "Smartphone - Gait Test",
+  "UPDRS 3.10 - Gait",
+  "Timed Up and Go"
+ ],
+ "created": "2026-12-05 21:31:22",
+ "harmonisation": "magnitude \u2192 30 Hz \u2192 band-pass 0.3\u201312 Hz \u2192 10 features; per-dataset label-free z-scoring",
+ "model": "standardised L2 logistic regression C=0.1, class-balanced",
+ "pads_still": [
+  "Relaxed",
+  "RelaxedTask",
+  "StretchHold"
+ ],
+ "pads_vig": [
+  "TouchIndex",
+  "PointFinger",
+  "TouchNose"
+ ],
+ "primary_endpoint": "AUC(TIM) > AUC(E0) on BioStamp, one-sided DeLong p < 0.05, AND TIM AUC 95% bootstrap CI lower bound > 0.5",
+ "secondary": "threshold from PADS inner CV (max balanced acc); TIM_still_4_tremor; 200-label-shuffle control; tremor vs no-tremor PD subgroups; excluding ON-medication windows",
+ "seed": 42,
+ "test": "PD-BioStampRC21, 17 PD + 17 healthy, forearm accelerometer, tested once",
+ "tim": "tasks ranked by median std within each dataset, bottom/top third (no labels)",
+ "train": "PADS PD vs healthy, all 355, accelerometer only"
+}

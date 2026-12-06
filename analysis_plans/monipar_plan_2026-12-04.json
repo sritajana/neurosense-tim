@@ -1,0 +1,25 @@
+{
+ "written_at": "2026-12-04T11:34:24.034652",
+ "train": "PADS (PD vs healthy, 355)",
+ "test": "MONIPAR (21 PD, 7 healthy)",
+ "primary": "TIM (still+vigorous, accelerometer) trained on PADS: Monipar AUC 95% CI lower bound > 0.5 AND AUC(TIM) > AUC(E0)",
+ "secondary": [
+  "TIM4 still-task tremor features",
+  "supervised-only PD vs healthy",
+  "first session only",
+  "shuffled-label control x200"
+ ],
+ "task_blocks": "per dataset, upper-limb tasks ranked by median acc_std (label-free), thirds: still / moderate / vigorous",
+ "monipar_tasks_used": [
+  1,
+  2,
+  3,
+  4,
+  5,
+  6
+ ],
+ "person_score": "mean of features over all sessions",
+ "threshold": "Youden J on PADS out-of-fold predictions (never tuned on Monipar)",
+ "seed": 42,
+ "sha256": "74318f34b8106217e4875bd493f9fe55d0ff312caed43f28c28155823bd17b34"
+}
