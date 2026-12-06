@@ -4,6 +4,8 @@ Code for the BITS Pilani Dubai Campus design project (BIOT F376, 2026) and the a
 *"Task-intensity matching for cross-device smartwatch screening of Parkinson's disease"*.
 
 > **Research prototype. Not a medical device and not a diagnosis.**
+>
+> **Live demo:** https://huggingface.co/spaces/sritsss/neurosense-check (runs in your browser; nothing you enter leaves your device)
 
 ## What this project found
 
