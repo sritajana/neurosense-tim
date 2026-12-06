@@ -1,0 +1,16 @@
+# never commit participant data
+data/
+raw_data/
+*.csv
+*.txt
+!requirements.txt
+!demo/requirements.txt
+*.zip
+*.mat
+*.h5
+*.parquet
+*.joblib
+!demo/neurosense_check_v2.joblib
+__pycache__/
+.ipynb_checkpoints/
+.DS_Store

@@ -1,0 +1,8 @@
+cff-version: 1.2.0
+message: "If you use this code, please cite it as below."
+title: "NeuroSense: task-intensity matching for cross-device smartwatch screening of Parkinson's disease"
+authors:
+  - name: "Sritajanasree"
+    affiliation: "BITS Pilani, Dubai Campus"
+year: 2026
+license: MIT
