@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>NeuroSense-Check</title>
+  <script type="module" crossorigin src="https://cdn.jsdelivr.net/npm/@gradio/lite/dist/lite.js"></script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@gradio/lite/dist/lite.css">
+  <style>
+    body { margin: 0; font-family: system-ui, sans-serif; }
+    .note { max-width: 960px; margin: 12px auto 0; padding: 0 16px; color: #555; font-size: 14px; }
+  </style>
+</head>
+<body>
+  <p class="note">NeuroSense-Check runs entirely in your browser. The first load takes about 30&ndash;60 seconds while Python starts; nothing you enter leaves your device. Research prototype, not a diagnosis.</p>
+  <gradio-lite>
+    <gradio-requirements>
+pandas
+scipy
+matplotlib
+    </gradio-requirements>
+    <gradio-file name="app.py" url="app.py" entrypoint></gradio-file>
+    <gradio-file name="neurosense_features.py" url="neurosense_features.py"></gradio-file>
+    <gradio-file name="model.json" url="model.json"></gradio-file>
+  </gradio-lite>
+</body>
+</html>

@@ -41,7 +41,8 @@ pipeline/            one script per analysis, each written to run as a single Go
   08_block_sensitivity_posthoc.py  post-hoc: 2, 3, 4 or 5 intensity blocks
   09_app_model_and_demo.py         trains the one-wrist app model and launches the demo
   10_extra_figures.py              questionnaire and task-direction figures
-demo/                Gradio app (NeuroSense-Check), ready for Hugging Face Spaces
+demo/                Gradio app (NeuroSense-Check), runs on a server or laptop
+web/                 the same app running fully in the browser (Gradio-Lite), free static hosting
 analysis_plans/      SHA-256-hashed analysis plans for the external tests
 figures/             figures used in the manuscript
 ```
@@ -71,7 +72,7 @@ Local runs: `pip install -r requirements.txt`, then set `NS_DRIVE` to the folder
 
 ## Demo
 
-See [`demo/README.md`](demo/README.md). The demo asks the 30 non-motor questions and optionally takes 20-second
+See [`web/README.md`](web/README.md) for the free browser version and [`demo/README.md`](demo/README.md) for the server version. The demo asks the 30 non-motor questions and optionally takes 20-second
 accelerometer recordings from a smartwatch.
 
 ## Limitations
