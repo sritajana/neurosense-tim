@@ -1,0 +1,35 @@
+{
+ "healthy": {
+  "participant": "001",
+  "answers": [],
+  "files": [
+   "examples/healthy_001_1_Relaxed.txt",
+   "examples/healthy_001_2_RelaxedTask.txt",
+   "examples/healthy_001_3_StretchHold.txt",
+   "examples/healthy_001_4_HoldWeight.txt"
+  ]
+ },
+ "parkinsons": {
+  "participant": "004",
+  "answers": [
+   "Loss or change in your ability to taste or smell",
+   "Vomiting or feelings of sickness (nausea)",
+   "A sense of urgency to pass urine makes you rush to the toilet",
+   "Getting up regularly at night to pass urine",
+   "Unexplained pains (not due to known conditions such as arthritis)",
+   "Feeling sad, low or blue",
+   "Falling",
+   "Finding it difficult to stay awake during activities such as working, driving or eating",
+   "Difficulty getting to sleep at night or staying asleep at night",
+   "Unpleasant sensations in your legs at night or while resting, and a feeling that you need to move",
+   "Swelling of your legs",
+   "Excessive sweating"
+  ],
+  "files": [
+   "examples/parkinsons_004_1_Relaxed.txt",
+   "examples/parkinsons_004_2_RelaxedTask.txt",
+   "examples/parkinsons_004_3_StretchHold.txt",
+   "examples/parkinsons_004_4_HoldWeight.txt"
+  ]
+ }
+}

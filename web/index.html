@@ -24,6 +24,7 @@
   .slot { display:grid; grid-template-columns: 1fr; gap:4px; padding:10px 0; border-top:1px solid var(--line); }
   .slot:first-of-type { border-top:none; }
   .slot b { font-size:15px; } .slot span { color:var(--muted); font-size:14px; }
+  button.ex { background:#fff; color:var(--ink); border:1px solid var(--ink); }
   button { background:var(--ink); color:#fff; border:0; border-radius:10px; padding:12px 22px; font-size:16px; cursor:pointer; }
   button:disabled { opacity:.45; cursor:not-allowed; }
   .row { display:flex; gap:12px; align-items:center; flex-wrap:wrap; }
@@ -49,6 +50,17 @@
   <p id="status">Starting Python in your browser (about 30–60 seconds the first time)…</p>
 
   <div id="app" class="hidden">
+    <div class="card" id="excard">
+      <h2>Try it with real recordings</h2>
+      <p class="sub">Loads real Apple Watch recordings (left wrist) and real questionnaire answers from two participants of the public PADS study.
+        These people were part of the data the model was trained on, so this shows how the app works, not how accurate it is.</p>
+      <div class="row">
+        <button type="button" class="ex" data-ex="healthy">Healthy person (PADS #001)</button>
+        <button type="button" class="ex" data-ex="parkinsons">Person with Parkinson's (PADS #004)</button>
+      </div>
+      <p id="exmsg" class="sub" style="margin-top:10px"></p>
+    </div>
+
     <div class="card">
       <h2>1 · Questions (1 min)</h2>
       <p class="sub">Tick every statement that has been true for you <b>in the last month</b>.</p>
@@ -83,7 +95,7 @@
 <script>
 const $ = (id) => document.getElementById(id);
 const md = (s) => (window.marked ? marked.parse(s) : s.replace(/</g, "&lt;").replace(/\n/g, "<br>"));
-let py, hist = [];
+let py, hist = [], EXAMPLE = null, EXDATA = null;
 
 function setStatus(msg, err) { const s = $("status"); s.textContent = msg; s.className = err ? "err" : ""; }
 
@@ -109,12 +121,32 @@ async function boot() {
     window.NSLOTS = info.slots.length;
     $("status").classList.add("hidden");
     $("app").classList.remove("hidden");
+    try { EXDATA = await (await fetch("examples/examples.json")).json(); } catch (e) { $("excard").classList.add("hidden"); }
+    document.querySelectorAll("button.ex").forEach((b) => b.addEventListener("click", () => loadExample(b.dataset.ex)));
+    document.querySelectorAll("[data-slot]").forEach((inp) => inp.addEventListener("change", () => { EXAMPLE = null; $("exmsg").textContent = ""; }));
     $("consent").addEventListener("change", (e) => { $("go").disabled = !e.target.checked; });
     $("go").addEventListener("click", run);
   } catch (e) {
     setStatus("Could not start: " + e.message + ". Try reloading the page, or use Chrome/Edge/Firefox on a laptop.", true);
     console.error(e);
   }
+}
+
+
+async function loadExample(key) {
+  const ex = EXDATA && EXDATA[key]; if (!ex) return;
+  $("exmsg").textContent = "Loading real recordings…";
+  try {
+    const paths = [];
+    for (const f of ex.files) {
+      const r = await fetch(f); if (!r.ok) throw new Error("could not load " + f);
+      const p = "/tmp/" + f.split("/").pop(); py.FS.writeFile(p, new Uint8Array(await r.arrayBuffer())); paths.push([p]);
+    }
+    EXAMPLE = paths;
+    document.querySelectorAll("[data-slot]").forEach((inp) => { inp.value = ""; });
+    document.querySelectorAll("[data-q]").forEach((c) => { c.checked = ex.answers.includes(window.QUESTIONS[+c.dataset.q]); });
+    $("exmsg").innerHTML = `Loaded participant <b>${ex.participant}</b>: their ${ex.answers.length} "yes" answers are ticked below and their 4 watch recordings will be used. Tick the consent box and press <b>See my result</b>.`;
+  } catch (e) { $("exmsg").textContent = "Could not load the example: " + e.message; }
 }
 
 function bandColour(p, b) { return p < b.low ? "Low" : (p >= b.high ? "Higher" : "Unclear"); }
@@ -143,6 +175,7 @@ async function run() {
       }
       files.push(list);
     }
+    if (EXAMPLE && files.every((l) => l.length === 0)) files.splice(0, files.length, ...EXAMPLE);
     py.globals.set("ANS", py.toPy(answers)); py.globals.set("FILES", py.toPy(files)); py.globals.set("HIST", py.toPy(hist));
     const out = JSON.parse(py.runPython("core.run(list(ANS), [list(x) for x in FILES], [dict(h) for h in HIST])"));
     hist = out.history;

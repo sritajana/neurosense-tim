@@ -18,4 +18,6 @@ needed. Nothing a user enters leaves their device.
 
 Files: `index.html` (page), `core.py` (scoring logic, same as `demo/app.py` without the Gradio interface), `neurosense_features.py`, `model.json`, and this README.
 
+`examples/` holds the real left-wrist Apple Watch recordings and questionnaire answers of two PADS participants (#001 healthy, #004 Parkinson's), used by the "Try it with real recordings" buttons. Source: PADS, PhysioNet, doi:10.13026/m0w9-zx22 (Varghese et al.); both were in the training data, so these show how the app works, not its accuracy.
+
 Research prototype. Not a medical device and not a diagnosis.
